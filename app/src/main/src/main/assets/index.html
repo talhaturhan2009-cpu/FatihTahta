@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fatih Tahta</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;font-family:Arial,sans-serif;background:#e9edf2;overflow:hidden}
+#bar{height:auto;min-height:58px;background:#202a36;color:white;display:flex;gap:7px;align-items:center;padding:8px;flex-wrap:wrap}
+button{border:0;border-radius:9px;padding:10px 13px;background:#3b4756;color:white;font-size:14px;font-weight:600}
+button.active{background:#1677df}button:active{filter:brightness(1.2)}
+#colors{display:flex;gap:5px}.sw{width:27px;height:27px;border:2px solid white;border-radius:50%;padding:0}
+#size{width:75px}#wrap{height:calc(100% - 62px);padding:8px}#board{width:100%;height:100%;background:white;border-radius:8px;box-shadow:0 2px 10px #0002;touch-action:none;display:block}
+@media(max-width:600px){button{padding:9px;font-size:12px}#bar{gap:5px}}
+</style></head><body>
+<div id="bar">
+<button data-tool="pen" class="active">✎ Kalem</button>
+<button data-tool="highlighter">🖍 Fosforlu</button>
+<button data-tool="eraser">⌫ Silgi</button>
+<button data-tool="line">╱ Çizgi</button>
+<button data-tool="rect">□ Dikdörtgen</button>
+<button data-tool="circle">○ Daire</button>
+<button data-tool="arrow">➜ Ok</button>
+<div id="colors">
+<button class="sw" data-color="#17202a" style="background:#17202a"></button>
+<button class="sw" data-color="#e53935" style="background:#e53935"></button>
+<button class="sw" data-color="#1565c0" style="background:#1565c0"></button>
+<button class="sw" data-color="#168447" style="background:#168447"></button>
+<button class="sw" data-color="#f4d03f" style="background:#f4d03f"></button>
+</div>
+<label style="font-size:12px">Kalınlık <input id="size" type="range" min="2" max="24" value="4"></label>
+<button id="undo">↶ Geri al</button><button id="clear">Temizle</button>
+</div>
+<div id="wrap"><canvas id="board"></canvas></div>
+<script>
+const c=document.getElementById('board'),ctx=c.getContext('2d');
+let tool='pen',color='#17202a',width=4,paths=[],current=null,start=null;
+function resize(){let old=document.createElement('canvas');old.width=c.width;old.height=c.height;old.getContext('2d').drawImage(c,0,0);c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);if(old.width&&old.height)ctx.drawImage(old,0,0,old.width,old.height,0,0,c.clientWidth,c.clientHeight);redraw()}
+function redraw(){ctx.clearRect(0,0,c.clientWidth,c.clientHeight);for(const p of paths)draw(p)}
+function draw(p){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=p.color;ctx.lineWidth=p.width;ctx.globalAlpha=p.tool==='highlighter'?.28:1;ctx.globalCompositeOperation=p.tool==='eraser'?'destination-out':'source-over';
+if(p.tool==='line'||p.tool==='arrow'||p.tool==='rect'||p.tool==='circle'){let a=p.points[0],b=p.points[p.points.length-1];ctx.beginPath();if(p.tool==='rect')ctx.rect(a.x,a.y,b.x-a.x,b.y-a.y);else if(p.tool==='circle'){let rx=(b.x-a.x)/2,ry=(b.y-a.y)/2;ctx.ellipse(a.x+rx,a.y+ry,Math.abs(rx),Math.abs(ry),0,0,Math.PI*2)}else{ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);if(p.tool==='arrow'){let ang=Math.atan2(b.y-a.y,b.x-a.x),h=14;ctx.moveTo(b.x-h*Math.cos(ang-.5),b.y-h*Math.sin(ang-.5));ctx.lineTo(b.x,b.y);ctx.lineTo(b.x-h*Math.cos(ang+.5),b.y-h*Math.sin(ang+.5))}}ctx.stroke()}
+else{ctx.beginPath();p.points.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.stroke()}ctx.restore()}
+function pos(e){let r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+c.addEventListener('pointerdown',e=>{e.preventDefault();c.setPointerCapture(e.pointerId);start=pos(e);current={tool,color,width:tool==='highlighter'?Math.max(14,width*3):tool==='eraser'?width*5:width,points:[start]};paths.push(current);redraw()});
+c.addEventListener('pointermove',e=>{if(!current)return;e.preventDefault();let q=pos(e);if(['pen','highlighter','eraser'].includes(tool))current.points.push(q);else current.points=[start,q];redraw()});
+function end(){current=null}c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b))});
+document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{color=b.dataset.color;tool='pen';document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool==='pen'))});
+document.getElementById('size').oninput=e=>width=+e.target.value;
+document.getElementById('undo').onclick=()=>{paths.pop();redraw()};
+document.getElementById('clear').onclick=()=>{if(confirm('Tahta temizlensin mi?')){paths=[];redraw()}};
+new ResizeObserver(resize).observe(c);resize();
+</script></body></html>
